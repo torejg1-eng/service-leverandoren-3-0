@@ -7,6 +7,7 @@ import { compareEnergy, energyMetrics, monthNames, numberFromInput } from "./ene
 const colors = ["#168454", "#49a762", "#95bb43", "#e0c642", "#f3a646", "#e87543", "#d5493e"];
 const referenceUrl = "https://sintef.brage.unit.no/sintef-xmlui/bitstream/handle/11250/3083980/ZEN%2BRapport%2B50.pdf?isAllowed=y&sequence=2#page=56";
 const reference: Record<string, number> = { Kontor: 210, "Butikk uten matvarer": 240, "Butikk med matvarer": 540, Skole: 170, Hotell: 275, Verksted: 180 };
+const homes = ["Enebolig", "Rekkehus", "Leilighet i blokk"];
 const letters = "ABCDEFG".split("");
 const num = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 1 });
 const field = "mt-1 block w-full rounded border border-[var(--line)] bg-white px-3 py-2.5 text-[var(--ink)]";
@@ -19,7 +20,7 @@ const systems = [
   {id:"district",label:"Fjernvarme"},
   {id:"cooling",label:"Kjøling"},
 ] as const;
-type Result = NonNullable<ReturnType<typeof energyMetrics>> & {year:number; grade:string; compare:ReturnType<typeof compareEnergy>; temp:string; monthlyTemps:string[]; building:string; systems:string[]; benchmark:{value:number; reference:number; change:number; level:number}|null; missingReference:boolean; singleMonth:number|null};
+type Result = NonNullable<ReturnType<typeof energyMetrics>> & {year:number; grade:string; compare:ReturnType<typeof compareEnergy>; temp:string; monthlyTemps:string[]; building:string; systems:string[]; benchmark:{value:number; reference:number; change:number; level:number}|null; missingReference:boolean; singleMonth:number|null; residential:boolean; evEnabled:boolean; cars:number; charging:number|null; estimated:boolean; excludingCharging:NonNullable<ReturnType<typeof energyMetrics>>|null};
 const noSubscription = () => () => {};
 function Scale({ selected, lettered = false }: {selected:number;lettered?:boolean}) {
   return <div aria-hidden="true" className="my-2 grid grid-cols-7 gap-1.5">
@@ -30,6 +31,10 @@ function Scale({ selected, lettered = false }: {selected:number;lettered?:boolea
 }
 export default function EnergyCalculator() {
   const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  const [buildingType,setBuildingType] = useState("Kontor");
+  const residential = homes.includes(buildingType);
+  const [evEnabled,setEvEnabled] = useState(false);
+  const [evMethod,setEvMethod] = useState("total");
   const [period,setPeriod] = useState("annual");
   const monthly = period === "monthly";
   const single = period !== "annual" && !monthly;
@@ -58,6 +63,36 @@ export default function EnergyCalculator() {
       return;
     }
     const building = read("building");
+    const evOn = residential && evEnabled;
+    const evTotal = read("evTotal");
+    const evDaily = read("evDaily");
+    const evDays = read("evDays");
+    const chargeDays = numberFromInput(evDays);
+    const maxDays = singleMonth === null
+      ? (Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000
+      : new Date(Date.UTC(year,singleMonth+1,0)).getUTCDate();
+    const usingEstimate = evOn && evMethod === "estimate";
+    let charging: number|null = null;
+    if (evOn && !usingEstimate && evTotal) charging = numberFromInput(evTotal);
+    if (usingEstimate && (evDaily || evDays)) {
+      if (!Number.isInteger(chargeDays) || chargeDays < 1 || chargeDays > maxDays || !(numberFromInput(evDaily) > 0)) {
+        setResult(null);
+        setError("Oppgi kWh per ladedag og antall dager med lading i den valgte perioden.");
+        return;
+      }
+      charging = numberFromInput(evDaily) * chargeDays;
+    }
+    if (charging !== null && (!Number.isFinite(charging) || charging > metrics.kwh || charging < 0)) {
+      setResult(null);
+      setError("Ladingen kan ikke være større enn det målte strømforbruket.");
+      return;
+    }
+    const excludingCharging = charging === null ? null : {
+      ...metrics,
+      kwh: metrics.kwh-charging,
+      perArea: (metrics.kwh-charging)/area,
+      average: (metrics.kwh-charging)/area*1000/(maxDays*24),
+    };
     const scope = single ? "" : read("scope");
     const other = numberFromInput(read("other"));
     if (scope === "combined" && (!Number.isFinite(other) || other <= 0)) {
@@ -66,24 +101,43 @@ export default function EnergyCalculator() {
       return;
     }
     const target = Object.hasOwn(reference,building) ? reference[building] : undefined;
-    const combined = (metrics.kwh + (scope === "combined" ? other : 0)) / area;
+    const combined = ((excludingCharging?.kwh ?? metrics.kwh) + (scope === "combined" ? other : 0)) / area;
     const eligible = scope === "combined" || (scope === "electricity" && !data.getAll("systems").includes("district"));
     const benchmarkComparison = target && eligible ? compareEnergy(combined,target) : null;
     const benchmark = benchmarkComparison && target ? {...benchmarkComparison,value:combined,reference:target} : null;
     setError("");
-    setResult({...metrics,year,building,singleMonth,benchmark,missingReference:!target,systems:data.getAll("systems").map(String),grade:read("grade"),temp:read("temp"),monthlyTemps:monthNames.map((_,i)=>read("temp"+i)),compare:read("previous") ? compareEnergy(metrics.kwh,previous) : null});
+    setResult({...metrics,year,building,singleMonth,residential,evEnabled:evOn,cars:Number(read("cars"))||1,charging,estimated:usingEstimate||read("evQuality")==="estimate",excludingCharging,benchmark,missingReference:!target,systems:data.getAll("systems").map(String),grade:read("grade"),temp:read("temp"),monthlyTemps:monthNames.map((_,i)=>read("temp"+i)),compare:read("previous") ? compareEnergy(metrics.kwh,previous) : null});
   }
   return <section id="energikalkulator" aria-labelledby="energy-title" className="border-y border-[var(--line)] bg-[var(--paper-deep)] py-14 scroll-mt-28 sm:py-20">
     <div className="site-shell">
       <p className="eyebrow">Gratis forbrukssjekk</p>
-      <h2 id="energy-title" className="section-title mt-4">Energikalkulator for næringsbygg</h2>
-      <p className="mt-5 max-w-2xl text-lg text-[var(--ink-soft)]">Se hvor mye strøm bygget bruker per kvadratmeter. Legg inn årsforbruket, tolv måneder eller bare én måned.</p>
+      <h2 id="energy-title" className="section-title mt-4">Energikalkulator for bygg</h2>
+      <p className="mt-5 max-w-2xl text-lg text-[var(--ink-soft)]">Se hvor mye strøm boligen eller næringsbygget bruker per kvadratmeter. Legg inn årsforbruket, tolv måneder eller bare én måned.</p>
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
         <form onSubmit={submit} onChange={()=>{setResult(null);setError("");}} className="min-w-0 space-y-5 rounded-lg border border-[var(--line)] bg-white p-5 sm:p-7">
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block font-semibold">Byggtype<select className={field} name="building"><option>Kontor</option><option>Butikk uten matvarer</option><option>Butikk med matvarer</option><option>Skole</option><option>Hotell</option><option>Verksted</option><option>Lager</option><option>Kombinasjonsbygg</option><option>Annet næringsbygg</option></select></label>
+            <label className="block font-semibold">Byggtype<select className={field} name="building" value={buildingType} onChange={(event)=>setBuildingType(event.target.value)}>
+              <optgroup label="Bolig">{homes.map(home=><option key={home}>{home}</option>)}</optgroup><optgroup label="Næringsbygg"><option>Kontor</option><option>Butikk uten matvarer</option><option>Butikk med matvarer</option><option>Skole</option><option>Hotell</option><option>Verksted</option><option>Industribygg</option><option>Lager</option><option>Kombinasjonsbygg</option><option>Annet næringsbygg</option></optgroup></select></label>
             <label className="block font-semibold">Oppvarmet bruksareal (m²)<input className={field} name="area" inputMode="decimal" placeholder="f.eks. 1 000" required /></label>
           </div>
+          {residential && <fieldset className="rounded border border-[var(--line)] p-4">
+            <legend className="px-1 font-bold">Elbillading <span className="font-normal">(valgfritt)</span></legend>
+            <label className="flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1 accent-[var(--green)]" name="ev" checked={evEnabled} onChange={event=>setEvEnabled(event.target.checked)} />Jeg lader elbil på samme strømmåler</label>
+            {evEnabled && <div className="mt-3 space-y-3">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block font-semibold">Antall elbiler<input className={field} name="cars" type="number" min="1" step="1" defaultValue="1" required /></label>
+                <label className="block font-semibold">Slik vil du oppgi ladingen<select className={field} name="evMethod" value={evMethod} onChange={event=>setEvMethod(event.target.value)}><option value="total">Samlet kWh i perioden</option><option value="estimate">KWh per ladedag × ladedager</option></select></label>
+              </div>
+              {evMethod==="total" ? <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block font-semibold">Lading i valgt periode (kWh)<input key={period} className={field} name="evTotal" inputMode="decimal" placeholder="For alle bilene til sammen" /></label>
+                <label className="block font-semibold">Hvor kommer tallet fra?<select className={field} name="evQuality"><option value="estimate">Anslag</option><option value="measured">Målt på laderen</option></select></label>
+              </div> : <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block font-semibold">Samlet kWh per ladedag<input key={period} className={field} name="evDaily" inputMode="decimal" placeholder="f.eks. 70" /></label>
+                <label className="block font-semibold">Ladedager i valgt periode<input key={period} className={field} name="evDays" type="number" min="1" step="1" placeholder="f.eks. 20" /></label>
+              </div>}
+              <p className="text-sm text-[var(--ink-soft)]">Ta bare med lading på denne måleren; ikke lading på jobb eller hurtiglader. Bruk helst kWh fra laderen, som også får med ladetap.</p>
+            </div>}
+          </fieldset>}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block font-semibold">Antall oppvarmede etasjer <span className="font-normal">(valgfritt)</span><input className={field} name="floors" type="number" min="1" step="1" placeholder="f.eks. 3" /></label>
             <label className="block font-semibold">Forbruksår<input className={field} name="year" type="number" min="2000" max="2100" defaultValue={latestFullYear} required /></label>
@@ -139,7 +193,13 @@ export default function EnergyCalculator() {
                 <div className={card}><dt className="text-sm">Strøm per kvadratmeter</dt><dd className="mt-1 text-2xl font-extrabold">{num.format(result.perArea)} <span className="text-sm">kWh/m² {result.singleMonth===null ? "per år" : "denne måneden"}</span></dd></div>
                 <div className={card}><dt className="text-sm">Gjennomsnittlig effekt</dt><dd className="mt-1 text-2xl font-extrabold">{num.format(result.average)} <span className="text-sm">W/m²</span></dd></div>
               </dl>
-              <p className="text-sm text-[var(--ink-soft)]">Totalt: {num.format(result.kwh)} kWh strøm.{result.temp && " Oppgitt temperatur i brukstiden: "+num.format(Number(result.temp))+" °C."} Gjennomsnittlig effekt er ikke effekttoppen eller byggets varmetap. Fjernvarme og annen energi er ikke med i strømtallet.</p>
+              {result.excludingCharging && <div className={card}>
+                <h4 className="text-lg font-extrabold">Strøm til boligen uten elbillading</h4>
+                <p>{num.format(result.excludingCharging.kwh)} kWh · {num.format(result.excludingCharging.perArea)} kWh/m² {result.singleMonth===null ? "per år" : "denne måneden"} · {num.format(result.excludingCharging.average)} W/m² i snitt</p>
+                <p className="mt-1 text-sm text-[var(--ink-soft)]">{num.format(result.charging ?? 0)} kWh {result.estimated ? "(anslått)" : "(målt)"} er trukket fra for {result.cars} {result.cars===1 ? "elbil" : "elbiler"}.</p>
+              </div>}
+              {result.evEnabled && result.charging===null && <p className="text-sm text-[var(--ink-soft)]">Elbillading er ikke trukket fra fordi det ikke er oppgitt noe ladetall.</p>}
+              <p className="text-sm text-[var(--ink-soft)]">Målt strøm totalt: {num.format(result.kwh)} kWh strøm.{result.temp && " Oppgitt temperatur i brukstiden: "+num.format(Number(result.temp))+" °C."} Gjennomsnittlig effekt er ikke effekttoppen eller byggets varmetap. Fjernvarme og annen energi er ikke med i strømtallet.</p>
               {result.singleMonth!==null ? <div className={card}><h4 className="font-bold">Månedsforbruk</h4>
                 <p className="text-sm text-[var(--ink-soft)]">Én måned kan ikke vurderes mot en årsreferanse. {result.compare ? "Fargene nedenfor sammenligner samme måned i de to årene." : "Oppgi samme måned året før hvis du vil se endringen i farger."}</p></div> : result.benchmark ? <div className={card}>
                 <h4 className="text-lg font-extrabold">{result.benchmark.change < -5 ? "Lavere energibruk enn referansen" : result.benchmark.change > 5 ? "Høyere energibruk enn referansen" : "Energibruk rundt referansen"}</h4>
@@ -150,9 +210,9 @@ export default function EnergyCalculator() {
               {result.compare && <div className={card}><h4 className="font-bold">Sammenlignet med {result.singleMonth!==null ? monthNames[result.singleMonth].toLowerCase()+" " : ""}{result.year-1}</h4>
                 <p>{Math.abs(result.compare.change)<0.05 ? "Omtrent uendret strømforbruk" : num.format(Math.abs(result.compare.change))+" % "+(result.compare.change<0 ? "lavere" : "høyere")+" strømforbruk"}</p>
                 <Scale selected={result.compare.level} /><div className="flex justify-between text-xs"><span>Lavere</span><span>Uendret</span><span>Høyere</span></div>
-                <p className="mt-2 text-xs text-[var(--ink-soft)]">Ikke korrigert for utetemperatur, brukstid eller endringer i bygget.</p></div>}
+                <p className="mt-2 text-xs text-[var(--ink-soft)]">{result.excludingCharging ? "Sammenligningen bruker målt strøm før fratrekk for elbil i begge perioder. " : ""}Ikke korrigert for utetemperatur, brukstid eller endringer i bygget.</p></div>}
               {result.grade && <div className={card}><h4 className="font-bold">Energikarakter: {result.grade}</h4><Scale selected={letters.indexOf(result.grade)} lettered /><p className="text-xs text-[var(--ink-soft)]">Oppgitt fra energiattesten, ikke beregnet fra strømforbruket.</p></div>}
-              {result.months.length>0 && <div className={card}><h4 className="font-bold">Forbruk måned for måned</h4>
+              {result.months.length>0 && <div className={card}><h4 className="font-bold">Forbruk måned for måned</h4>{result.excludingCharging && <p className="text-xs text-[var(--ink-soft)]">Tabellen viser målt strøm før fratrekk for elbil.</p>}
                 <table className="mt-2 w-full text-left text-sm"><thead><tr><th scope="col">Måned</th><th scope="col" className="text-right">kWh</th><th scope="col" className="text-right">W/m²</th>{result.monthlyTemps.some(Boolean)&&<th scope="col" className="text-right">Inne °C</th>}</tr></thead><tbody>
                 {result.months.map((m,i)=><tr key={m.name} className="border-t border-[var(--line)]"><th scope="row" className="py-1 font-normal">{m.name}</th><td className="text-right">{num.format(m.kwh)}</td><td className="text-right">{num.format(m.average)}</td>{result.monthlyTemps.some(Boolean)&&<td className="text-right">{result.monthlyTemps[i] ? num.format(Number(result.monthlyTemps[i])) : "–"}</td>}</tr>)}
                 </tbody></table></div>}
