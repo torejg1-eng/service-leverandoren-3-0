@@ -9,7 +9,15 @@ const letters = "ABCDEFG".split("");
 const num = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 1 });
 const field = "mt-1 block w-full rounded border border-[var(--line)] bg-white px-3 py-2.5 text-[var(--ink)]";
 const card = "min-w-0 rounded border border-[var(--line)] p-4";
-type Result = NonNullable<ReturnType<typeof energyMetrics>> & {year:number; grade:string; compare:ReturnType<typeof compareEnergy>; temp:string; monthlyTemps:string[]; building:string};
+const systems = [
+  {id:"radiators",label:"Vannbårne radiatorer"},
+  {id:"floor",label:"Vannbåren gulvvarme"},
+  {id:"electric",label:"Direkte elektrisk varme (panelovner eller varmekabler)"},
+  {id:"pump",label:"Varmepumpe"},
+  {id:"district",label:"Fjernvarme"},
+  {id:"cooling",label:"Kjøling"},
+] as const;
+type Result = NonNullable<ReturnType<typeof energyMetrics>> & {year:number; grade:string; compare:ReturnType<typeof compareEnergy>; temp:string; monthlyTemps:string[]; building:string; systems:string[]};
 const noSubscription = () => () => {};
 function Scale({ selected, lettered = false }: {selected:number;lettered?:boolean}) {
   return <div aria-hidden="true" className="my-2 grid grid-cols-7 gap-1.5">
@@ -39,7 +47,7 @@ export default function EnergyCalculator() {
       return;
     }
     setError("");
-    setResult({...metrics,year,building:read("building"),grade:read("grade"),temp:read("temp"),monthlyTemps:monthNames.map((_,i)=>read("temp"+i)),compare:read("previous") ? compareEnergy(metrics.kwh,previous) : null});
+    setResult({...metrics,year,building:read("building"),systems:data.getAll("systems").map(String),grade:read("grade"),temp:read("temp"),monthlyTemps:monthNames.map((_,i)=>read("temp"+i)),compare:read("previous") ? compareEnergy(metrics.kwh,previous) : null});
   }
   return <section id="energikalkulator" aria-labelledby="energy-title" className="border-y border-[var(--line)] bg-[var(--paper-deep)] py-14 scroll-mt-28 sm:py-20">
     <div className="site-shell">
@@ -76,6 +84,13 @@ export default function EnergyCalculator() {
             <label className="block font-semibold">Vanlig innetemperatur i brukstiden (°C)<input className={field} name="temp" type="number" min="0" max="45" step="0.1" placeholder="Valgfritt" /></label>
             <label className="block font-semibold">Energikarakter fra energiattesten<select className={field} name="grade"><option value="">Ikke oppgitt</option>{letters.map(l=><option key={l}>{l}</option>)}</select></label>
           </div>
+          <fieldset className="rounded border border-[var(--line)] p-4">
+            <legend className="px-1 font-bold">Varme og kjøling <span className="font-normal">(valgfritt)</span></legend>
+            <p className="mb-2 text-sm text-[var(--ink-soft)]">Velg alle som passer. Har dere flere systemer, kan du krysse av flere.</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {systems.map(({id,label})=><label className="flex min-w-0 items-start gap-2 text-sm" key={id}><input className="mt-1 accent-[var(--green)]" type="checkbox" name="systems" value={id} /><span>{label}</span></label>)}
+            </div>
+          </fieldset>
           <label className="block font-semibold">Strømforbruk foregående år (kWh)<input className={field} name="previous" inputMode="decimal" placeholder="Valgfritt" /><span className="mt-1 block text-sm font-normal text-[var(--ink-soft)]">Bruk samme areal, målere og avgrensning for begge år.</span></label>
           <button className="button-primary" type="submit" disabled={!hydrated}>Beregn strømforbruk</button>
           {error && <p role="alert" className="font-semibold text-red-800">{error}</p>}
@@ -99,7 +114,9 @@ export default function EnergyCalculator() {
                 <table className="mt-2 w-full text-left text-sm"><thead><tr><th scope="col">Måned</th><th scope="col" className="text-right">kWh</th><th scope="col" className="text-right">W/m²</th>{result.monthlyTemps.some(Boolean)&&<th scope="col" className="text-right">Inne °C</th>}</tr></thead><tbody>
                 {result.months.map((m,i)=><tr key={m.name} className="border-t border-[var(--line)]"><th scope="row" className="py-1 font-normal">{m.name}</th><td className="text-right">{num.format(m.kwh)}</td><td className="text-right">{num.format(m.average)}</td>{result.monthlyTemps.some(Boolean)&&<td className="text-right">{result.monthlyTemps[i] ? num.format(Number(result.monthlyTemps[i])) : "–"}</td>}</tr>)}
                 </tbody></table></div>}
-              <div><p className="mb-3 text-sm text-[var(--ink-soft)]">{result.compare && result.compare.change>5 ? "Forbruket har økt. Vi kan se om vær, brukstid eller innstillingene for varme og ventilasjon forklarer endringen." : "Kalkulatoren viser hvor mye strøm som brukes. En energisjekk kan hjelpe deg å finne ut hvor den går og hvilke tiltak du bør sjekke først."}</p>
+              {result.systems.length>0 && <div className={card}><h4 className="font-bold">Oppgitt varme og kjøling</h4>
+                <p className="mt-1 text-sm text-[var(--ink-soft)]">{systems.filter(({id})=>result.systems.includes(id)).map(({label})=>label).join(" · ")}</p></div>}
+              <div><p className="mb-3 text-sm text-[var(--ink-soft)]">Ønsker du en faglig vurdering av bygget? Service Leverandøren kan gå gjennom forbruket og anlegget sammen med deg.</p>
                 <Link className="button-primary" href="/kontakt">Be om en innledende energivurdering</Link></div>
             </div>}
         </div>
