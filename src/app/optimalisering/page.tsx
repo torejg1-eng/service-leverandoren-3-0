@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import EnergyCalculator from "./EnergyCalculator";
 import {
   PrecisionBulletList,
   PrecisionJsonLd,
@@ -189,8 +190,8 @@ export default function OptimaliseringPage() {
         eyebrow="Næringsbygg · Østfold"
         intro="Service Leverandøren hjelper eiere, forvaltere og driftsansvarlige med å finne unødvendig energibruk og feil i eksisterende tekniske anlegg. Vi undersøker ventilasjon, VAV, vannbåren varme, driftstider og styring før nye investeringer anbefales."
         primaryLabel="Be om en innledende vurdering"
-        secondaryHref="/prosjekter/teknisk"
-        secondaryLabel="Se tekniske arbeider"
+        secondaryHref="#energikalkulator"
+        secondaryLabel="Prøv energikalkulatoren"
         stats={[
           { label: "Systemer", value: "Ventilasjon · VAV · vannbåren varme" },
           { label: "Leveranse", value: "Gjennomgang · tiltak · oppfølging" },
@@ -198,6 +199,8 @@ export default function OptimaliseringPage() {
         ]}
         title="Energioptimalisering av næringsbygg i Østfold"
       />
+
+      <EnergyCalculator />
 
       <section className="paper-grid section-space">
         <div className="site-shell">

@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { compareEnergy, energyMetrics, monthNames, numberFromInput } from "./energy-metrics";
+
+const colors = ["#168454", "#49a762", "#95bb43", "#e0c642", "#f3a646", "#e87543", "#d5493e"];
+const letters = "ABCDEFG".split("");
+const num = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 1 });
+const field = "mt-1 block w-full rounded border border-[var(--line)] bg-white px-3 py-2.5 text-[var(--ink)]";
+const card = "min-w-0 rounded border border-[var(--line)] p-4";
+type Result = NonNullable<ReturnType<typeof energyMetrics>> & {year:number; grade:string; compare:ReturnType<typeof compareEnergy>; temp:string; monthlyTemps:string[]; building:string};
+const noSubscription = () => () => {};
+function Scale({ selected, lettered = false }: {selected:number;lettered?:boolean}) {
+  return <div aria-hidden="true" className="my-2 grid grid-cols-7 gap-1.5">
+    {colors.map((color,index) => <span key={color}
+      className={"grid min-h-8 place-items-center rounded-sm text-sm font-black text-black " + (index === selected ? "ring-2 ring-[var(--ink)] ring-offset-2" : "")}
+      style={{backgroundColor:color}}>{lettered ? letters[index] : index === selected ? "●" : ""}</span>)}
+  </div>;
+}
+export default function EnergyCalculator() {
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  const [monthly,setMonthly] = useState(false);
+  const [result,setResult] = useState<Result|null>(null);
+  const [error,setError] = useState("");
+  const latestFullYear = new Date().getFullYear() - 1;
+  function submit(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const read = (name:string) => String(data.get(name) ?? "").trim();
+    const year = Number(read("year"));
+    const area = numberFromInput(read("area"));
+    const values = monthly ? monthNames.map((_,i) => numberFromInput(read("month"+i))) : [numberFromInput(read("annual"))];
+    const metrics = energyMetrics(values,area,year,monthly);
+    const previous = numberFromInput(read("previous"));
+    if (!metrics || (read("previous") && (!Number.isFinite(previous) || previous <= 0))) {
+      setResult(null);
+      setError(!Number.isFinite(area) || area <= 0 ? "Skriv inn oppvarmet areal større enn null." : !metrics ? (monthly ? "Fyll inn alle tolv månedene med gyldige kWh-tall. Bruk 0 dersom måleren faktisk viste null." : "Skriv inn et gyldig årsforbruk i kWh.") : "Fjorårets forbruk må være et tall større enn null.");
+      return;
+    }
+    setError("");
+    setResult({...metrics,year,building:read("building"),grade:read("grade"),temp:read("temp"),monthlyTemps:monthNames.map((_,i)=>read("temp"+i)),compare:read("previous") ? compareEnergy(metrics.kwh,previous) : null});
+  }
+  return <section id="energikalkulator" aria-labelledby="energy-title" className="border-y border-[var(--line)] bg-[var(--paper-deep)] py-14 scroll-mt-28 sm:py-20">
+    <div className="site-shell">
+      <p className="eyebrow">Gratis forbrukssjekk</p>
+      <h2 id="energy-title" className="section-title mt-4">Energikalkulator for næringsbygg</h2>
+      <p className="mt-5 max-w-2xl text-lg text-[var(--ink-soft)]">Se hvor mye strøm bygget bruker per kvadratmeter. Legg inn årsforbruket eller fyll inn måned for måned for å se når forbruket er høyest.</p>
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+        <form onSubmit={submit} onChange={()=>{setResult(null);setError("");}} className="min-w-0 space-y-5 rounded-lg border border-[var(--line)] bg-white p-5 sm:p-7">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-semibold">Byggtype<select className={field} name="building"><option>Kontor</option><option>Butikk</option><option>Lager</option><option>Kombinasjonsbygg</option><option>Annet næringsbygg</option></select></label>
+            <label className="block font-semibold">Oppvarmet bruksareal (m²)<input className={field} name="area" inputMode="decimal" placeholder="f.eks. 1 000" required /></label>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-semibold">Antall oppvarmede etasjer <span className="font-normal">(valgfritt)</span><input className={field} name="floors" type="number" min="1" step="1" placeholder="f.eks. 3" /></label>
+            <label className="block font-semibold">Forbruksår<input className={field} name="year" type="number" min="2000" max="2100" defaultValue={latestFullYear} required /></label>
+          </div>
+          <p className="text-sm text-[var(--ink-soft)]">Bruk samlet oppvarmet areal for alle etasjene som strømtallene gjelder. Ikke gang totalarealet med antall etasjer.</p>
+          <fieldset><legend className="font-bold">Hvordan vil du legge inn forbruket?</legend>
+            <div className="mt-2 flex flex-wrap gap-4">
+              <label><input className="mr-2 accent-[var(--green)]" name="mode" type="radio" checked={!monthly} onChange={()=>setMonthly(false)} />Årsforbruk</label>
+              <label><input className="mr-2 accent-[var(--green)]" name="mode" type="radio" checked={monthly} onChange={()=>setMonthly(true)} />Månedsforbruk</label>
+            </div>
+          </fieldset>
+          {!monthly ? <label className="block font-semibold">Årsforbruk i strøm (kWh)<input className={field} name="annual" inputMode="decimal" placeholder="f.eks. 200 000" required /></label> :
+            <fieldset><legend className="font-semibold">Strømforbruk per måned (kWh)</legend>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {monthNames.map((m,i)=><label className="min-w-0 text-sm font-semibold" key={m}>{m}<input className={field} name={"month"+i} inputMode="decimal" required /></label>)}
+              </div>
+              <details className="mt-4"><summary className="cursor-pointer font-semibold">Legg til målte innetemperaturer per måned</summary>
+                <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">{monthNames.map((m,i)=><label className="min-w-0 text-sm font-semibold" key={m}>{m} (°C)<input className={field} name={"temp"+i} type="number" min="0" max="45" step="0.1" /></label>)}</div>
+              </details>
+            </fieldset>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-semibold">Vanlig innetemperatur i brukstiden (°C)<input className={field} name="temp" type="number" min="0" max="45" step="0.1" placeholder="Valgfritt" /></label>
+            <label className="block font-semibold">Energikarakter fra energiattesten<select className={field} name="grade"><option value="">Ikke oppgitt</option>{letters.map(l=><option key={l}>{l}</option>)}</select></label>
+          </div>
+          <label className="block font-semibold">Strømforbruk foregående år (kWh)<input className={field} name="previous" inputMode="decimal" placeholder="Valgfritt" /><span className="mt-1 block text-sm font-normal text-[var(--ink-soft)]">Bruk samme areal, målere og avgrensning for begge år.</span></label>
+          <button className="button-primary" type="submit" disabled={!hydrated}>Beregn strømforbruk</button>
+          {error && <p role="alert" className="font-semibold text-red-800">{error}</p>}
+          <p className="text-sm text-[var(--ink-soft)]">Tallene regnes ut i nettleseren og sendes ikke inn.</p>
+        </form>
+        <div className="min-w-0 rounded-lg border border-[var(--line)] bg-white p-5 sm:p-7" aria-live="polite">
+          <h3 className="text-2xl font-extrabold tracking-tight">{result ? result.building+" · "+result.year : "Dette får du svar på"}</h3>
+          {!result ? <><ul className="mt-4 list-disc space-y-2 pl-5 text-[var(--ink-soft)]"><li>Strømforbruk per m² og gjennomsnittlig strømforbruk uttrykt i W/m².</li><li>Månedsoversikt hvis du fyller inn alle tolv månedene.</li><li>Grønt til rødt for endring fra året før, hvis du legger inn fjorårets tall.</li><li>Byggets A–G-karakter vises separat hvis du oppgir den fra energiattesten.</li></ul><p className="mt-6 text-sm text-[var(--ink-soft)]">Dette er en forbrukssjekk, ikke en energiattest eller en beregning av varmetap.</p></> :
+            <div className="mt-4 space-y-5">
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div className={card}><dt className="text-sm">Strøm per kvadratmeter</dt><dd className="mt-1 text-2xl font-extrabold">{num.format(result.perArea)} <span className="text-sm">kWh/m² per år</span></dd></div>
+                <div className={card}><dt className="text-sm">Gjennomsnittlig effekt</dt><dd className="mt-1 text-2xl font-extrabold">{num.format(result.average)} <span className="text-sm">W/m²</span></dd></div>
+              </dl>
+              <p className="text-sm text-[var(--ink-soft)]">Totalt: {num.format(result.kwh)} kWh strøm.{result.temp && " Oppgitt temperatur i brukstiden: "+num.format(Number(result.temp))+" °C."} Gjennomsnittlig effekt er ikke effekttoppen eller byggets varmetap. Fjernvarme og annen energi er ikke med i strømtallet.</p>
+              {result.compare && <div className={card}><h4 className="font-bold">Sammenlignet med {result.year-1}</h4>
+                <p>{Math.abs(result.compare.change)<0.05 ? "Omtrent uendret strømforbruk" : num.format(Math.abs(result.compare.change))+" % "+(result.compare.change<0 ? "lavere" : "høyere")+" strømforbruk"}</p>
+                <Scale selected={result.compare.level} /><div className="flex justify-between text-xs"><span>Lavere</span><span>Uendret</span><span>Høyere</span></div>
+                <p className="mt-2 text-xs text-[var(--ink-soft)]">Ikke korrigert for utetemperatur, brukstid eller endringer i bygget.</p></div>}
+              {result.grade && <div className={card}><h4 className="font-bold">Energikarakter: {result.grade}</h4><Scale selected={letters.indexOf(result.grade)} lettered /><p className="text-xs text-[var(--ink-soft)]">Oppgitt fra energiattesten, ikke beregnet fra strømforbruket.</p></div>}
+              {result.months.length>0 && <div className={card}><h4 className="font-bold">Forbruk måned for måned</h4>
+                <table className="mt-2 w-full text-left text-sm"><thead><tr><th scope="col">Måned</th><th scope="col" className="text-right">kWh</th><th scope="col" className="text-right">W/m²</th>{result.monthlyTemps.some(Boolean)&&<th scope="col" className="text-right">Inne °C</th>}</tr></thead><tbody>
+                {result.months.map((m,i)=><tr key={m.name} className="border-t border-[var(--line)]"><th scope="row" className="py-1 font-normal">{m.name}</th><td className="text-right">{num.format(m.kwh)}</td><td className="text-right">{num.format(m.average)}</td>{result.monthlyTemps.some(Boolean)&&<td className="text-right">{result.monthlyTemps[i] ? num.format(Number(result.monthlyTemps[i])) : "–"}</td>}</tr>)}
+                </tbody></table></div>}
+              <div><p className="mb-3 text-sm text-[var(--ink-soft)]">{result.compare && result.compare.change>5 ? "Forbruket har økt. Vi kan se om vær, brukstid eller innstillingene for varme og ventilasjon forklarer endringen." : "Kalkulatoren viser hvor mye strøm som brukes. En energisjekk kan hjelpe deg å finne ut hvor den går og hvilke tiltak du bør sjekke først."}</p>
+                <Link className="button-primary" href="/kontakt">Be om en innledende energivurdering</Link></div>
+            </div>}
+        </div>
+      </div>
+    </div>
+  </section>;
+}
