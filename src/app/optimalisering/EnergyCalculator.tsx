@@ -88,7 +88,7 @@ export default function EnergyCalculator() {
       return;
     }
     const building = read("building");
-    const evOn = residential && evEnabled;
+    const evOn = evEnabled;
     const evTotal = read("evTotal");
     const evDaily = read("evDaily");
     const evDays = read("evDays");
@@ -135,7 +135,7 @@ export default function EnergyCalculator() {
     const benchmark = benchmarkComparison && target && rows ? {...benchmarkComparison,value,reference:target,rows,grade,area,hasAnnualGoal:singleMonth===null} : null;
     const benchmarkNote = !validRow
       ? building==="Rekkehus" ? "Oppgi samlet oppvarmet areal for hele rekkehuset for å bruke småhusgrensene." : "Denne byggtypen har ingen egen rad i Enovas tabell."
-      : evMissing ? "Oppgi lading på samme måler for å sammenligne forbruk uten elbil."
+      : evMissing ? "Oppgi lading som er med i strømtallet for å sammenligne forbruk uten elbil."
       : "Vi viser bare denne sammenligningen når kjøpt strøm dekker hele energibruken. Andre energikilder kan ikke sammenlignes direkte med de vektede grensene.";
     setError("");
     setResult({...metrics,year,building,singleMonth,residential,evEnabled:evOn,cars:Number(read("cars"))||1,charging,estimated:usingEstimate||read("evQuality")==="estimate",excludingCharging,benchmark,benchmarkNote,systems:data.getAll("systems").map(String),grade:read("grade"),temp:read("temp"),monthlyTemps:monthNames.map((_,i)=>read("temp"+i)),compare:read("previous") ? compareEnergy(metrics.kwh,previous) : null});
@@ -153,9 +153,9 @@ export default function EnergyCalculator() {
             <label className="block font-semibold">Oppvarmet bruksareal (m²)<input className={field} name="area" inputMode="decimal" placeholder="f.eks. 1 000" required /></label>
           </div>
           {buildingType==="Rekkehus" && <label className="block font-semibold">Oppvarmet areal for hele rekkehuset (m²)<input className={field} name="referenceArea" inputMode="decimal" placeholder="Valgfritt, brukes for referansen" /></label>}
-          {residential && <fieldset className="rounded border border-[var(--line)] p-4">
+          <fieldset className="rounded border border-[var(--line)] p-4">
             <legend className="px-1 font-bold">Elbillading <span className="font-normal">(valgfritt)</span></legend>
-            <label className="flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1 accent-[var(--green)]" name="ev" checked={evEnabled} onChange={event=>setEvEnabled(event.target.checked)} />Jeg lader elbil på samme strømmåler</label>
+            <label className="flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1 accent-[var(--green)]" name="ev" checked={evEnabled} onChange={event=>setEvEnabled(event.target.checked)} />Elbillading er med i det oppgitte strømforbruket</label>
             {evEnabled && <div className="mt-3 space-y-3">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block font-semibold">Antall elbiler<input className={field} name="cars" type="number" min="1" step="1" defaultValue="1" required /></label>
@@ -168,9 +168,9 @@ export default function EnergyCalculator() {
                 <label className="block font-semibold">Samlet kWh per ladedag<input key={period} className={field} name="evDaily" inputMode="decimal" placeholder="f.eks. 70" /></label>
                 <label className="block font-semibold">Ladedager i valgt periode<input key={period} className={field} name="evDays" type="number" min="1" step="1" placeholder="f.eks. 20" /></label>
               </div>}
-              <p className="text-sm text-[var(--ink-soft)]">Ta bare med lading på denne måleren; ikke lading på jobb eller hurtiglader. Bruk helst kWh fra laderen, som også får med ladetap.</p>
+              <p className="text-sm text-[var(--ink-soft)]">Oppgi bare lading som allerede er med i strømtallet. Bruk gjerne kWh fra laderen eller en egen undermåler. Ikke trekk fra lading som ligger utenfor strømtallet.</p>
             </div>}
-          </fieldset>}
+          </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block font-semibold">Antall oppvarmede etasjer <span className="font-normal">(valgfritt)</span><input className={field} name="floors" type="number" min="1" step="1" placeholder="f.eks. 3" /></label>
             <label className="block font-semibold">Forbruksår<input className={field} name="year" type="number" min="2000" max="2100" defaultValue={latestFullYear} required /></label>
@@ -227,7 +227,7 @@ export default function EnergyCalculator() {
                 <div className={card}><dt className="text-sm">Gjennomsnittlig effekt</dt><dd className="mt-1 text-2xl font-extrabold">{num.format(result.average)} <span className="text-sm">W/m²</span></dd></div>
               </dl>
               {result.excludingCharging && <div className={card}>
-                <h4 className="text-lg font-extrabold">Strøm til boligen uten elbillading</h4>
+                <h4 className="text-lg font-extrabold">Strøm til bygget uten elbillading</h4>
                 <p>{num.format(result.excludingCharging.kwh)} kWh · {num.format(result.excludingCharging.perArea)} kWh/m² {result.singleMonth===null ? "per år" : "denne måneden"} · {num.format(result.excludingCharging.average)} W/m² i snitt</p>
                 <p className="mt-1 text-sm text-[var(--ink-soft)]">{num.format(result.charging ?? 0)} kWh {result.estimated ? "(anslått)" : "(målt)"} er trukket fra for {result.cars} {result.cars===1 ? "elbil" : "elbiler"}.</p>
               </div>}
