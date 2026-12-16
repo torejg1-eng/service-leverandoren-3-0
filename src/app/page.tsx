@@ -6,12 +6,12 @@ import { ArrowRight, Check, Mail, Phone } from "lucide-react";
 export const metadata: Metadata = {
   title: "Eiendomsdrift og energioptimalisering i Østfold",
   description:
-    "Service Leverandøren hjelper næringsbygg og eiendommer i Østfold med eiendomsdrift, energioptimalisering og prosjektgjennomføring.",
+    "Service Leverandøren hjelper næringsbygg og eiendommer i Østfold med teknisk drift og energioptimalisering.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Service Leverandøren | Bygg som fungerer bedre",
     description:
-      "Eiendomsdrift, energioptimalisering og prosjektgjennomføring i Østfold – fra kartlegging til dokumentert tiltak.",
+      "Teknisk eiendomsdrift og energioptimalisering for næringsbygg i Østfold.",
     url: "/",
     images: [
       {
@@ -28,7 +28,7 @@ const services = [
   {
     number: "01",
     title: "Eiendomsdrift",
-    text: "Teknisk tilsyn, byggservice, uteområder og ryddig avvikshåndtering – samlet hos én ansvarlig kontakt.",
+    text: "Teknisk tilsyn, løpende vedlikehold og oppfølging av avvik. Vi kan også koordinere tekniske utbedringer når det trengs.",
     href: "/eiendomsdrift",
     link: "Se eiendomsdrift",
   },
@@ -38,13 +38,6 @@ const services = [
     text: "Vi finner unødvendig energibruk, feil driftstider og ubalanse i tekniske anlegg – og prioriterer tiltak som er praktiske å gjennomføre.",
     href: "/optimalisering",
     link: "Se energioptimalisering av næringsbygg",
-  },
-  {
-    number: "03",
-    title: "Prosjekt og ombygging",
-    text: "Planlegging, koordinering og gjennomføring av ombygging og tekniske tiltak, med tydelig fremdrift og dokumentasjon.",
-    href: "/prosjekt-ombygging",
-    link: "Se prosjektleveransen",
   },
 ];
 
@@ -82,22 +75,20 @@ export default function HomePage() {
       <section className="dark-grid relative border-b border-white/10 text-white">
         <div className="site-shell grid min-h-[calc(100svh-var(--header-height))] items-center gap-12 py-12 lg:grid-cols-[1.08fr_0.92fr] lg:py-20">
           <div className="relative z-10">
-            <p className="eyebrow eyebrow-on-dark reveal">Eiendomsdrift · energi · prosjekt</p>
+            <p className="eyebrow eyebrow-on-dark reveal">Eiendomsdrift · energioptimalisering</p>
             <h1 className="display-title reveal reveal-delay-1 mt-7 text-white">
               Vi får bygg til å fungere bedre.
             </h1>
             <p className="lead-copy reveal reveal-delay-2 mt-7 text-white/66">
-              Service Leverandøren leverer eiendomsdrift, energioptimalisering og
-              prosjektgjennomføring for næringsbygg og eiendommer i Østfold – med
-              én ansvarlig kontakt fra kartlegging til dokumentert tiltak.
+              Vi hjelper eiere og forvaltere av næringsbygg i Østfold med teknisk drift og lavere energibruk. Én kontakt følger opp fra kartlegging til dokumenterte tiltak.
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link href="/kontakt" className="button-primary">
                 Be om en uforpliktende befaring <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <Link href="/prosjekter" className="button-secondary-dark">
-                Se arbeid og prosjekter
+              <Link href="/optimalisering#energikalkulator" className="button-secondary-dark">
+                Sjekk energiforbruket
               </Link>
             </div>
 
@@ -151,7 +142,7 @@ export default function HomePage() {
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
             <div>
               <p className="eyebrow">Tjenester / 01</p>
-              <h2 className="section-title mt-6">Tre fagområder. Ett ansvar.</h2>
+              <h2 className="section-title mt-6">Eiendomsdrift og energioptimalisering</h2>
             </div>
             <p className="lead-copy text-[#526159] lg:ml-auto lg:max-w-xl">
               Du trenger ikke starte med en ferdig bestilling. Vi hjelper deg å avklare
@@ -160,7 +151,7 @@ export default function HomePage() {
           </div>
 
           <div className="mt-14 grid gap-4 lg:grid-cols-2">
-            <article className="relative flex min-h-[31rem] flex-col justify-between overflow-hidden border border-[#101a16]/15 bg-[#0b1712] p-7 text-white sm:p-10 lg:row-span-2">
+            <article className="relative flex min-h-[31rem] flex-col justify-between overflow-hidden border border-[#101a16]/15 bg-[#0b1712] p-7 text-white sm:p-10">
               <div className="absolute -right-20 -top-16 h-64 w-64 rounded-full border border-[#38d39f]/20" />
               <div className="relative">
                 <span className="font-mono text-xs font-bold text-[#38d39f]">{services[0].number}</span>
@@ -211,50 +202,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section-space bg-white">
-        <div className="site-shell">
-          <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="eyebrow">Arbeidsutvalg / 03</p>
-              <h2 className="section-title mt-6">Arbeidet skal tåle å bli vist frem.</h2>
-            </div>
-            <Link href="/prosjekter" className="button-secondary w-fit">Se hele arbeidsutvalget <ArrowRight size={17} aria-hidden="true" /></Link>
-          </div>
-
-          <div className="mt-12 grid auto-rows-[14rem] gap-3 sm:auto-rows-[18rem] lg:grid-cols-12 lg:auto-rows-[16rem]">
-            <ProjectImage
-              href="/prosjekter/teknisk"
-              src="/images/prosjekter/teknisk/teknisk2.webp"
-              alt="Teknisk installasjon under arbeid"
-              title="Tekniske arbeider"
-              className="lg:col-span-5 lg:row-span-2"
-            />
-            <ProjectImage
-              href="/prosjekter/mur"
-              src="/images/prosjekter/mur/mur7.webp"
-              alt="Mur- og utearbeid under gjennomføring"
-              title="Mur og uteområde"
-              className="lg:col-span-7"
-            />
-            <ProjectImage
-              href="/prosjekter/kjokken"
-              src="/images/prosjekter/Kjokken/kjokken1.webp"
-              alt="Innredningsarbeid underveis"
-              title="Innredning og ombygging"
-              className="lg:col-span-7"
-            />
-          </div>
-          <p className="mt-5 max-w-2xl text-sm leading-6 text-[#68746e]">
-            Bildene viser arbeid underveis og ferdige detaljer fra ulike fagområder. Vi
-            presenterer prosessen slik den faktisk ser ut – uten konstruerte resultattall.
-          </p>
-        </div>
-      </section>
 
       <section className="section-space border-y border-[#101a16]/12 bg-[#e9ece5]">
         <div className="site-shell grid gap-14 lg:grid-cols-[1fr_1fr] lg:items-start">
           <div>
-            <p className="eyebrow">Energioptimalisering / 04</p>
+            <p className="eyebrow">Energioptimalisering / 03</p>
             <h2 className="section-title mt-6">Når næringsbygget fungerer – men ikke optimalt.</h2>
             <p className="lead-copy mt-7 text-[#526159]">
               Høyt forbruk, ujevn temperatur eller gjentakende alarmer er ofte symptomer
@@ -298,7 +250,7 @@ export default function HomePage() {
             </div>
           </div>
           <div>
-            <p className="eyebrow">Om oss / 05</p>
+            <p className="eyebrow">Om oss / 04</p>
             <h2 className="section-title mt-6">Praktisk kompetanse. Tydelig ansvar.</h2>
             <p className="lead-copy mt-7 text-[#526159]">
               Vi kombinerer håndverksbakgrunn, teknisk byggforståelse og operativ
@@ -321,7 +273,7 @@ export default function HomePage() {
         <div className="site-shell">
           <div className="flex flex-col gap-7 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="eyebrow">Innsikt / 06</p>
+              <p className="eyebrow">Innsikt / 05</p>
               <h2 className="section-title mt-6">Kunnskap som kan brukes i bygget.</h2>
             </div>
             <Link href="/innsikt" className="editorial-link w-fit">Se alle fagartikler <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -344,7 +296,7 @@ export default function HomePage() {
               La oss finne det viktigste tiltaket først.
             </h2>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-white/58">
-              Fortell kort om bygget eller prosjektet. Du får en direkte vurdering av hvor det er fornuftig å begynne.
+              Fortell kort om bygget og hva som ikke fungerer som det skal. Du får en direkte vurdering av hvor det er fornuftig å begynne.
             </p>
           </div>
           <div className="flex flex-col gap-3 lg:min-w-72">
@@ -355,19 +307,6 @@ export default function HomePage() {
         </div>
       </section>
     </main>
-  );
-}
-
-function ProjectImage({ href, src, alt, title, className }: { href: string; src: string; alt: string; title: string; className?: string }) {
-  return (
-    <Link href={href} className={`group relative overflow-hidden bg-[#dce1da] ${className ?? ""}`}>
-      <Image src={src} alt={alt} fill sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover transition duration-700 group-hover:scale-[1.025]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/5 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-5 p-6 text-white">
-        <span className="text-xl font-bold tracking-[-0.025em]">{title}</span>
-        <ArrowRight size={20} aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-1" />
-      </div>
-    </Link>
   );
 }
 

@@ -4,8 +4,6 @@ import { Mail, MapPin, Phone } from "lucide-react";
 const services = [
   ["Energioptimalisering av næringsbygg", "/optimalisering"],
   ["Eiendomsdrift", "/eiendomsdrift"],
-  ["Prosjekt og ombygging", "/prosjekt-ombygging"],
-  ["Utførte prosjekter", "/prosjekter"],
 ] as const;
 
 export default function Footer() {
@@ -18,7 +16,7 @@ export default function Footer() {
               <span className="text-[#38d39f]">Service</span> Leverandøren <span className="text-xs tracking-widest text-white/60">AS</span>
             </p>
             <p className="mt-5 max-w-md text-sm leading-7 text-white/55">
-              Eiendomsdrift, energioptimalisering og prosjektgjennomføring for bygg og eiendommer i Østfold.
+              Teknisk eiendomsdrift og energioptimalisering for næringsbygg og sameier i Østfold.
             </p>
             <p className="mt-6 font-mono text-[0.65rem] uppercase tracking-[0.16em] text-[#38d39f]">
               Én kontakt · tydelig ansvar · dokumentert oppfølging
@@ -51,7 +49,6 @@ export default function Footer() {
             <Link className="hover:text-white" href="/om-oss">Om oss</Link>
             <Link className="hover:text-white" href="/personvern">Personvern</Link>
             <Link className="hover:text-white" href="/faktura">Faktura</Link>
-            <a className="hover:text-white" href="https://nordicsmart.eu" target="_blank" rel="noreferrer">Nordic Smart ↗</a>
           </div>
         </div>
       </div>

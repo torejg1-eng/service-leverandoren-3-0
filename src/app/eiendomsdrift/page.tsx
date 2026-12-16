@@ -11,7 +11,7 @@ import {
 
 const title = "Eiendomsdrift og teknisk tilsyn i Østfold";
 const description =
-  "Fast eiendomsdrift, teknisk tilsyn, byggservice og tydelig avviksrapportering for næringsbygg og sameier i Østfold.";
+  "Fast eiendomsdrift, teknisk tilsyn og tydelig avviksrapportering for næringsbygg og sameier i Østfold.";
 const pageUrl = "https://www.service-leverandøren.no/eiendomsdrift";
 
 export const metadata: Metadata = {
@@ -48,11 +48,11 @@ const serviceAreas = [
   },
   {
     id: "byggservice",
-    title: "Vaktmester og byggservice",
+    title: "Vedlikehold og tekniske utbedringer",
     subtitle: "Løpende utbedringer og praktisk vedlikehold",
-    text: "Småreparasjoner, justeringer og utskiftinger håndteres før de blir til større driftsproblemer.",
+    text: "Vi følger opp løpende vedlikehold og kan koordinere tekniske utbedringer når det trengs.",
     bullets: [
-      "Tetting, justering og mindre utskiftinger",
+      "Oppfølging av mindre tekniske avvik og utbedringer",
       "Praktiske vedlikeholdsoppgaver etter avtalt omfang",
       "Bilde- og tekstdokumentasjon når oppgaven krever det",
     ],
@@ -109,7 +109,7 @@ const structuredData = {
       "@type": "Service",
       "@id": `${pageUrl}#tjeneste`,
       name: "Eiendomsdrift og teknisk tilsyn",
-      serviceType: "Eiendomsdrift, teknisk tilsyn, byggservice og avviksrapportering",
+      serviceType: "Eiendomsdrift, teknisk tilsyn og avviksrapportering",
       description,
       url: pageUrl,
       areaServed: { "@type": "AdministrativeArea", name: "Østfold" },
@@ -271,9 +271,9 @@ export default function EiendomsdriftPage() {
       </section>
 
       <PrecisionServiceCta
-        secondaryHref="/prosjekter"
-        secondaryLabel="Se referanseprosjekter"
-        text="Beskriv eiendommen, dagens oppfølging og hva dere ønsker bedre kontroll på. Vi foreslår et realistisk nivå for tilsyn, byggservice og rapportering."
+        secondaryHref="/optimalisering#energikalkulator"
+        secondaryLabel="Sjekk energiforbruket"
+        text="Beskriv eiendommen, dagens oppfølging og hva dere ønsker bedre kontroll på. Vi foreslår et realistisk nivå for tilsyn, vedlikehold og rapportering."
         title="Sett eiendomsdriften i system"
       />
     </main>

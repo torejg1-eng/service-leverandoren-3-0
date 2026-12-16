@@ -8,11 +8,9 @@ import { ChevronDown, Menu, Phone, X } from "lucide-react";
 const serviceLinks = [
   { href: "/optimalisering", text: "Energioptimalisering" },
   { href: "/eiendomsdrift", text: "Eiendomsdrift" },
-  { href: "/prosjekt-ombygging", text: "Prosjekt og ombygging" },
 ] as const;
 
 const links = [
-  { href: "/prosjekter", text: "Referanser" },
   { href: "/innsikt", text: "Innsikt" },
   { href: "/om-oss", text: "Om oss" },
 ] as const;
@@ -48,7 +46,7 @@ export default function Header() {
             <span className="ml-1.5 text-[0.62rem] font-bold tracking-[0.12em] text-white/60">AS</span>
           </span>
           <span className="mt-1.5 hidden font-mono text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-white/60 sm:block">
-            Drift · energi · prosjekt
+            Eiendomsdrift · energi
           </span>
         </Link>
 

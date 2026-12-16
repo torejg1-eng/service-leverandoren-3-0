@@ -13,14 +13,12 @@ export const metadata: Metadata = {
     template: "%s | Service Leverandøren AS",
   },
   description:
-    "Praktisk eiendomsdrift, energioptimalisering og prosjektgjennomføring for næringsbygg, sameier og eiere i Østfold.",
+    "Teknisk eiendomsdrift og energioptimalisering for næringsbygg og sameier i Østfold.",
   keywords: [
     "eiendomsdrift Østfold",
     "energioptimalisering næringsbygg",
     "energioptimalisering Østfold",
     "teknisk drift",
-    "byggservice",
-    "vaktmestertjenester",
     "Service Leverandøren",
   ],
   openGraph: {
@@ -29,13 +27,13 @@ export const metadata: Metadata = {
     siteName: "Service Leverandøren AS",
     title: "Service Leverandøren AS",
     description:
-      "Praktisk eiendomsdrift, energioptimalisering og prosjektgjennomføring i Østfold.",
+      "Teknisk eiendomsdrift og energioptimalisering i Østfold.",
     images: [{ url: "/images/prosjekter/forside-prosjekt.webp", width: 1536, height: 1024, alt: "Teknisk arbeidsskisse av næringsbygg" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Service Leverandøren AS",
-    description: "Eiendomsdrift, energioptimalisering og prosjektgjennomføring i Østfold.",
+    description: "Eiendomsdrift og energioptimalisering i Østfold.",
     images: ["/images/prosjekter/forside-prosjekt.webp"],
   },
   robots: { index: true, follow: true },
@@ -69,8 +67,6 @@ const structuredData = {
         "Vannbåren varme",
         "SD-anlegg og teknisk drift",
         "Teknisk tilsyn",
-        "Prosjektgjennomføring",
-        "Byggservice",
       ],
       contactPoint: {
         "@type": "ContactPoint",

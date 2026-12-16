@@ -5,11 +5,11 @@ import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 export const metadata: Metadata = {
   title: "Kontakt og befaring i Østfold",
   description:
-    "Kontakt Service Leverandøren for befaring, eiendomsdrift, energioptimalisering, byggservice eller prosjekt i Østfold.",
+    "Kontakt Service Leverandøren for befaring, eiendomsdrift, eller energioptimalisering i Østfold.",
   alternates: { canonical: "/kontakt" },
   openGraph: {
     title: "Kontakt Service Leverandøren",
-    description: "Ta en uforpliktende prat om drift, energi eller et konkret prosjekt i Østfold.",
+    description: "Ta en uforpliktende prat om drift, energibruk eller tekniske avvik i Østfold.",
     url: "/kontakt",
   },
 };
@@ -25,7 +25,7 @@ export default function KontaktPage() {
               Fortell oss hva bygget trenger.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-8 text-white/62">
-              Ta kontakt om drift, energibruk, avvik eller et konkret prosjekt. Du får
+              Ta kontakt om drift, energibruk eller tekniske avvik. Du får
               en ærlig vurdering av hva som bør prioriteres – og hvor det er fornuftig å begynne.
             </p>
 

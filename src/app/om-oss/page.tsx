@@ -19,7 +19,7 @@ const principles = [
   {
     number: "01",
     title: "Se hele bygget",
-    text: "Drift, energibruk, vedlikehold og prosjektvalg påvirker hverandre. Derfor begynner vi med sammenhengen – ikke bare symptomet.",
+    text: "Drift, energibruk og vedlikehold påvirker hverandre. Derfor begynner vi med sammenhengen – ikke bare symptomet.",
   },
   {
     number: "02",
@@ -83,7 +83,7 @@ export default function OmOssPage() {
             <p>
               SERVICELEVERANDØREN AS ledes av Tore Josefsen Grøtting og har base i
               Skjeberg. Virksomheten leverer eiendomsdrift, energioptimalisering og
-              prosjektgjennomføring i Østfold og nærområdene.
+              oppfølging av tekniske tiltak i Østfold og nærområdene.
             </p>
             <p className="mt-6">
               Den samme praktiske tilnærmingen følger hele oppdraget: forstå behovet,
@@ -145,7 +145,7 @@ export default function OmOssPage() {
             </ul>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/kontakt" className="button-primary">Be om befaring <ArrowRight size={18} aria-hidden="true" /></Link>
-              <Link href="/prosjekter" className="button-secondary-dark">Se arbeid og prosjekter</Link>
+              <Link href="/eiendomsdrift" className="button-secondary-dark">Se hvordan vi jobber med eiendomsdrift</Link>
             </div>
           </div>
         </div>
