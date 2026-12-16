@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { compareEnergy, energyMetrics, monthNames, numberFromInput } from "./energy-metrics";
 
-const colors = ["#168454", "#49a762", "#95bb43", "#e0c642", "#f3a646", "#e87543", "#d5493e"];
+const colors = ["#168454", "#6db587", "#b8dec6", "#d9dedb", "#f6cb8e", "#ec9a74", "#d96d57"];
 const referenceUrl = "https://sintef.brage.unit.no/sintef-xmlui/bitstream/handle/11250/3083980/ZEN%2BRapport%2B50.pdf?isAllowed=y&sequence=2#page=56";
 const reference: Record<string, number> = { Kontor: 210, "Butikk uten matvarer": 240, "Butikk med matvarer": 540, Skole: 170, Hotell: 275, Verksted: 180 };
 const homes = ["Enebolig", "Rekkehus", "Leilighet i blokk"];
@@ -22,11 +22,11 @@ const systems = [
 ] as const;
 type Result = NonNullable<ReturnType<typeof energyMetrics>> & {year:number; grade:string; compare:ReturnType<typeof compareEnergy>; temp:string; monthlyTemps:string[]; building:string; systems:string[]; benchmark:{value:number; reference:number; change:number; level:number}|null; missingReference:boolean; singleMonth:number|null; residential:boolean; evEnabled:boolean; cars:number; charging:number|null; estimated:boolean; excludingCharging:NonNullable<ReturnType<typeof energyMetrics>>|null};
 const noSubscription = () => () => {};
-function Scale({ selected, lettered = false }: {selected:number;lettered?:boolean}) {
+function Scale({ selected }: {selected:number}) {
   return <div aria-hidden="true" className="my-2 grid grid-cols-7 gap-1.5">
     {colors.map((color,index) => <span key={color}
       className={"grid min-h-8 place-items-center rounded-sm text-sm font-black text-black " + (index === selected ? "ring-2 ring-[var(--ink)] ring-offset-2" : "")}
-      style={{backgroundColor:color}}>{lettered ? letters[index] : index === selected ? "●" : ""}</span>)}
+      style={{backgroundColor:color}}>{index === selected ? "●" : ""}</span>)}
   </div>;
 }
 export default function EnergyCalculator() {
@@ -187,7 +187,7 @@ export default function EnergyCalculator() {
         </form>
         <div className="min-w-0 rounded-lg border border-[var(--line)] bg-white p-5 sm:p-7" aria-live="polite">
           <h3 className="text-2xl font-extrabold tracking-tight">{result ? result.building+" · "+(result.singleMonth===null ? "" : monthNames[result.singleMonth]+" ")+result.year : "Dette får du svar på"}</h3>
-          {!result ? <><ul className="mt-4 list-disc space-y-2 pl-5 text-[var(--ink-soft)]"><li>Strømforbruk per m² og gjennomsnittlig strømforbruk uttrykt i W/m².</li><li>Månedsoversikt hvis du fyller inn alle tolv månedene.</li><li>Lavt, rundt referansen eller høyt forbruk for byggtypen, når vi har sammenlignbare tall.</li><li>Endring fra året før, hvis du legger inn fjorårets strømtall.</li><li>Byggets A–G-karakter vises separat hvis du oppgir den fra energiattesten.</li></ul><p className="mt-6 text-sm text-[var(--ink-soft)]">Dette er en forbrukssjekk, ikke en energiattest eller en beregning av varmetap.</p></> :
+          {!result ? <><ul className="mt-4 list-disc space-y-2 pl-5 text-[var(--ink-soft)]"><li>Strømforbruk per m² og gjennomsnittlig strømforbruk uttrykt i W/m².</li><li>Månedsoversikt hvis du fyller inn alle tolv månedene.</li><li>Lavt, rundt referansen eller høyt forbruk for byggtypen, når vi har sammenlignbare tall.</li><li>Endring fra året før, hvis du legger inn fjorårets strømtall.</li><li>Oppgir du energikarakter fra energiattesten, vises den separat, uten fargeskala.</li></ul><p className="mt-6 text-sm text-[var(--ink-soft)]">Dette er en forbrukssjekk, ikke en energiattest eller en beregning av varmetap.</p></> :
             <div className="mt-4 space-y-5">
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div className={card}><dt className="text-sm">Strøm per kvadratmeter</dt><dd className="mt-1 text-2xl font-extrabold">{num.format(result.perArea)} <span className="text-sm">kWh/m² {result.singleMonth===null ? "per år" : "denne måneden"}</span></dd></div>
@@ -202,16 +202,16 @@ export default function EnergyCalculator() {
               <p className="text-sm text-[var(--ink-soft)]">Målt strøm totalt: {num.format(result.kwh)} kWh strøm.{result.temp && " Oppgitt temperatur i brukstiden: "+num.format(Number(result.temp))+" °C."} Gjennomsnittlig effekt er ikke effekttoppen eller byggets varmetap. Fjernvarme og annen energi er ikke med i strømtallet.</p>
               {result.singleMonth!==null ? <div className={card}><h4 className="font-bold">Månedsforbruk</h4>
                 <p className="text-sm text-[var(--ink-soft)]">Én måned kan ikke vurderes mot en årsreferanse. {result.compare ? "Fargene nedenfor sammenligner samme måned i de to årene." : "Oppgi samme måned året før hvis du vil se endringen i farger."}</p></div> : result.benchmark ? <div className={card}>
-                <h4 className="text-lg font-extrabold">{result.benchmark.change < -5 ? "Lavere energibruk enn referansen" : result.benchmark.change > 5 ? "Høyere energibruk enn referansen" : "Energibruk rundt referansen"}</h4>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">Forbrukssammenligning, ikke energimerke</p><h4 className="text-lg font-extrabold">{result.benchmark.change < -5 ? "Lavere energibruk enn referansen" : result.benchmark.change > 5 ? "Høyere energibruk enn referansen" : "Energibruk rundt referansen"}</h4>
                 <p className="mt-1">{num.format(result.benchmark.value)} mot {num.format(result.benchmark.reference)} kWh/m² per år for byggtypen.</p>
-                <Scale selected={result.benchmark.level} /><div className="flex justify-between text-xs"><span>Lavere</span><span>Rundt referansen</span><span>Høyere</span></div>
+                <Scale selected={result.benchmark.level} /><div className="flex justify-between text-xs"><span>Under referansen</span><span>Nær referansen</span><span>Over referansen</span></div>
                 <p className="mt-2 text-xs text-[var(--ink-soft)]">Veiledende sammenligning mot <a className="underline" href={referenceUrl}>ZEN-rapport 50 (2023), norsk 2020-referanse</a>. Ikke korrigert for vær, driftstid eller bruk. Fargene viser avvik fra referansen, ikke tilstand eller offisiell energikarakter.</p>
               </div> : <div className={card}><h4 className="font-bold">Ingen vurdering mot andre bygg</h4><p className="text-sm text-[var(--ink-soft)]">{result.missingReference ? "Vi har ikke et sammenlignbart referansetall for denne byggtypen." : "Vi trenger tall for hele byggets energibruk for å vise om forbruket er lavt eller høyt for byggtypen."}</p></div>}
               {result.compare && <div className={card}><h4 className="font-bold">Sammenlignet med {result.singleMonth!==null ? monthNames[result.singleMonth].toLowerCase()+" " : ""}{result.year-1}</h4>
                 <p>{Math.abs(result.compare.change)<0.05 ? "Omtrent uendret strømforbruk" : num.format(Math.abs(result.compare.change))+" % "+(result.compare.change<0 ? "lavere" : "høyere")+" strømforbruk"}</p>
-                <Scale selected={result.compare.level} /><div className="flex justify-between text-xs"><span>Lavere</span><span>Uendret</span><span>Høyere</span></div>
+                <Scale selected={result.compare.level} /><div className="flex justify-between text-xs"><span>Lavere forbruk</span><span>Lite endring</span><span>Høyere forbruk</span></div>
                 <p className="mt-2 text-xs text-[var(--ink-soft)]">{result.excludingCharging ? "Sammenligningen bruker målt strøm før fratrekk for elbil i begge perioder. " : ""}Ikke korrigert for utetemperatur, brukstid eller endringer i bygget.</p></div>}
-              {result.grade && <div className={card}><h4 className="font-bold">Energikarakter: {result.grade}</h4><Scale selected={letters.indexOf(result.grade)} lettered /><p className="text-xs text-[var(--ink-soft)]">Oppgitt fra energiattesten, ikke beregnet fra strømforbruket.</p></div>}
+              {result.grade && <div className={card}><h4 className="font-bold">Energikarakter: {result.grade}</h4><p className="mt-1 text-xs text-[var(--ink-soft)]">Oppgitt fra energiattesten. Dette står separat fra forbrukssammenligningen.</p></div>}
               {result.months.length>0 && <div className={card}><h4 className="font-bold">Forbruk måned for måned</h4>{result.excludingCharging && <p className="text-xs text-[var(--ink-soft)]">Tabellen viser målt strøm før fratrekk for elbil.</p>}
                 <table className="mt-2 w-full text-left text-sm"><thead><tr><th scope="col">Måned</th><th scope="col" className="text-right">kWh</th><th scope="col" className="text-right">W/m²</th>{result.monthlyTemps.some(Boolean)&&<th scope="col" className="text-right">Inne °C</th>}</tr></thead><tbody>
                 {result.months.map((m,i)=><tr key={m.name} className="border-t border-[var(--line)]"><th scope="row" className="py-1 font-normal">{m.name}</th><td className="text-right">{num.format(m.kwh)}</td><td className="text-right">{num.format(m.average)}</td>{result.monthlyTemps.some(Boolean)&&<td className="text-right">{result.monthlyTemps[i] ? num.format(Number(result.monthlyTemps[i])) : "–"}</td>}</tr>)}
